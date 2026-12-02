@@ -1091,13 +1091,14 @@ with tab4:
     st.markdown(
         """
         <div class="insight-card">
-        <ol style="margin:0; padding-left:18px; line-height:1.75;">
-            <li><b>Siapkan Repo &amp; Token GitHub:</b> Buat repository kosong di GitHub dan buat <i>Personal Access Token</i> (izin <code>Contents: Read and write</code> atau scope <code>repo</code>), lalu simpan di <b>Colab Secrets</b> dengan nama <code>GITHUB_TOKEN</code>.</li>
-            <li><b>Clone Repo di Colab:</b> Jalankan <code>git clone</code> (tanpa token di URL) lalu masuk ke folder repo dengan <code>%cd nama_repo</code>.</li>
-            <li><b>Download Data &amp; Jalankan EDA/Modeling:</b> Ikuti cuplikan kode di Tab 1–3 untuk menyimpan dataset ke <code>data/superstore.csv</code> dan model ke <code>models/profit_model.joblib</code>.</li>
-            <li><b>Tulis <code>app.py</code>, <code>requirements.txt</code> &amp; <code>.streamlit/config.toml</code>:</b> Gunakan magic command <code>%%writefile</code> di cell Colab.</li>
-            <li><b>Push Aman ke GitHub &amp; Deploy:</b> Kirim token sementara lewat HTTP header saat <code>git push</code>, lalu hubungkan repo ke <a href="https://share.streamlit.io" target="_blank">share.streamlit.io</a>.</li>
+        <p style="margin-top:0;"><b>Opsi Cepat — Gunakan Notebook Siap Pakai (<code>kaggle_colab_github_streamlit.ipynb</code>):</b></p>
+        <ol style="margin:0 0 12px 0; padding-left:18px; line-height:1.7;">
+            <li>Klik tombol <b>Buka Notebook di Google Colab</b> di bawah, lalu pilih <i>File &rarr; Save a copy in Drive</i>.</li>
+            <li>Buat repo kosong &amp; Personal Access Token di GitHub, lalu simpan di <b>Colab Secrets</b> dengan nama <code>GITHUB_TOKEN</code> (aktifkan toggle <i>Notebook access</i>).</li>
+            <li>Ubah variabel <code>USERNAME</code> dan <code>REPO</code> pada Cell pertama &amp; Cell terakhir ke akun GitHub kamu sendiri.</li>
+            <li>Jalankan semua cell secara berurutan (<i>Runtime &rarr; Run all</i>), lalu hubungkan repo kamu ke <a href="https://share.streamlit.io" target="_blank">share.streamlit.io</a>.</li>
         </ol>
+        <p style="margin:0;"><b>Atau Bangun dari Nol:</b> Ikuti urutan kode di Tab 1–3 (Download Kaggle &rarr; EDA &rarr; Train Model &rarr; <code>%%writefile app.py</code>) serta panduan lengkap tanpa AI di file <b>PDF Panduan Replikasi</b>.</p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -1133,11 +1134,13 @@ del token, auth_b64''',
             language="python",
         )
 
-    btn_c1, btn_c2 = st.columns(2)
-    btn_c1.link_button("Buka Source Code Lengkap di GitHub", REPO_URL, icon=":material/code:", use_container_width=True)
+    colab_url = "https://colab.research.google.com/github/iiijul/streamlit_app/blob/main/kaggle_colab_github_streamlit.ipynb"
+    btn_c1, btn_c2, btn_c3 = st.columns(3)
+    btn_c1.link_button("Buka Notebook di Google Colab", colab_url, icon=":material/rocket_launch:", use_container_width=True)
     btn_c2.link_button(
-        "Unduh Panduan Replikasi Lengkap (PDF)",
+        "Unduh Panduan Replikasi (PDF)",
         f"{REPO_URL}/blob/main/Panduan_Replikasi_Project.pdf",
         icon=":material/picture_as_pdf:",
         use_container_width=True,
     )
+    btn_c3.link_button("Source Code di GitHub", REPO_URL, icon=":material/code:", use_container_width=True)
