@@ -314,25 +314,83 @@ def inject_css(t: dict):
             line-height: 1.65;
             color: {t['text']} !important;
         }}
-        .status-pill-profit {{
+        .status-card {{
+            border-radius: 14px;
+            padding: 16px 20px;
+            min-height: 102px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+        }}
+        .status-card.profit {{
             background-color: {t['profit_bg']};
             border: 1px solid {t['profit']};
-            color: {t['profit']};
-            border-radius: 12px;
-            padding: 18px 20px;
-            font-weight: 700;
-            font-size: 1.05rem;
-            text-align: center;
         }}
-        .status-pill-loss {{
+        .status-card.loss {{
             background-color: {t['loss_bg']};
             border: 1px solid {t['loss']};
-            color: {t['loss']};
+        }}
+        .status-label {{
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: {t['muted']} !important;
+            margin-bottom: 4px;
+        }}
+        .status-value-row {{
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }}
+        .status-value-profit {{
+            font-size: 1.55rem;
+            font-weight: 800;
+            color: {t['profit']} !important;
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+        }}
+        .status-value-loss {{
+            font-size: 1.55rem;
+            font-weight: 800;
+            color: {t['loss']} !important;
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+        }}
+        .status-hint {{
+            font-size: 0.78rem;
+            color: {t['muted']} !important;
+            margin-top: 3px;
+        }}
+        .stack-grid {{
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }}
+        .stack-card {{
+            background-color: {t['surface']};
+            border: 1px solid {t['border']};
             border-radius: 12px;
-            padding: 18px 20px;
+            padding: 14px 16px;
+        }}
+        .stack-cat {{
+            font-size: 0.75rem;
             font-weight: 700;
-            font-size: 1.05rem;
-            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: {t['accent']} !important;
+            margin-bottom: 4px;
+        }}
+        .stack-name {{
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: {t['text']} !important;
+            margin-bottom: 3px;
+        }}
+        .stack-desc {{
+            font-size: 0.82rem;
+            color: {t['muted']} !important;
+            line-height: 1.45;
         }}
         .clean-table {{
             width: 100%;
@@ -883,9 +941,37 @@ joblib.dump(model, "models/profit_model.joblib", compress=3)''',
     m1.metric("Estimasi Profit", f"${pred_profit:,.2f}")
     m2.metric("Estimasi Profit Margin", f"{pred_margin * 100:.1f}%")
     if pred_profit >= 0:
-        m3.markdown("<div class='status-pill-profit'>STATUS: UNTUNG</div>", unsafe_allow_html=True)
+        m3.markdown(
+            f"""
+            <div class="status-card profit">
+                <div class="status-label">Status Prediksi</div>
+                <div class="status-value-row">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{t['profit']}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/>
+                    </svg>
+                    <span class="status-value-profit">UNTUNG</span>
+                </div>
+                <div class="status-hint">Margin transaksi berada di zona positif</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
     else:
-        m3.markdown("<div class='status-pill-loss'>STATUS: RUGI — Turunkan Diskon</div>", unsafe_allow_html=True)
+        m3.markdown(
+            f"""
+            <div class="status-card loss">
+                <div class="status-label">Status Prediksi</div>
+                <div class="status-value-row">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{t['loss']}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                    </svg>
+                    <span class="status-value-loss">RUGI</span>
+                </div>
+                <div class="status-hint">Pertimbangkan menurunkan persentase diskon</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
     st.markdown("<br>", unsafe_allow_html=True)
 
@@ -951,42 +1037,107 @@ with tab4:
     )
 
     st.divider()
+    st.subheader("Tech Stack & Arsitektur yang Digunakan")
+    st.markdown(
+        """
+        <div class="stack-grid">
+            <div class="stack-card">
+                <div class="stack-cat">Data Source</div>
+                <div class="stack-name">Kaggle &amp; KaggleHub</div>
+                <div class="stack-desc">Dataset publik Sample Superstore Sales (9.994 transaksi, 2014–2017).</div>
+            </div>
+            <div class="stack-card">
+                <div class="stack-cat">Compute &amp; Notebook</div>
+                <div class="stack-name">Google Colab (Python 3)</div>
+                <div class="stack-desc">Eksplorasi data (EDA), eksperimen model, dan manajemen file repo via terminal/cell.</div>
+            </div>
+            <div class="stack-card">
+                <div class="stack-cat">Data Processing</div>
+                <div class="stack-name">Pandas &amp; NumPy</div>
+                <div class="stack-desc">Data cleaning, parsing tanggal, agregasi KPI, dan feature engineering.</div>
+            </div>
+            <div class="stack-card">
+                <div class="stack-cat">Machine Learning</div>
+                <div class="stack-name">Scikit-Learn &amp; Joblib</div>
+                <div class="stack-desc">Pipeline OneHotEncoder + RandomForestRegressor (kompresi model 3,5 MB).</div>
+            </div>
+            <div class="stack-card">
+                <div class="stack-cat">Visualization</div>
+                <div class="stack-name">Plotly Graph Objects</div>
+                <div class="stack-desc">Grafik interaktif kustom dengan hierarki judul, label langsung, dan tema adaptif.</div>
+            </div>
+            <div class="stack-card">
+                <div class="stack-cat">Web App &amp; UI</div>
+                <div class="stack-name">Streamlit + Custom CSS</div>
+                <div class="stack-desc">Dark/Light Mode, tipografi Plus Jakarta Sans &amp; Helvetica, Material Symbols &amp; SVG.</div>
+            </div>
+            <div class="stack-card">
+                <div class="stack-cat">Version Control &amp; Security</div>
+                <div class="stack-name">Git, GitHub &amp; Colab Secrets</div>
+                <div class="stack-desc">Push aman via HTTP header sementara tanpa menyimpan token di .git/config.</div>
+            </div>
+            <div class="stack-card">
+                <div class="stack-cat">Hosting &amp; Docs</div>
+                <div class="stack-name">Streamlit Cloud &amp; ReportLab</div>
+                <div class="stack-desc">Auto-deploy otomatis setiap git push + panduan replikasi PDF lengkap tanpa AI.</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.divider()
     st.subheader("Cara Menduplikasi Project Ini di Google Colab (Ramah Pemula)")
     st.markdown(
         """
         <div class="insight-card">
         <ol style="margin:0; padding-left:18px; line-height:1.75;">
             <li><b>Siapkan Repo &amp; Token GitHub:</b> Buat repository kosong di GitHub dan buat <i>Personal Access Token</i> (izin <code>Contents: Read and write</code> atau scope <code>repo</code>), lalu simpan di <b>Colab Secrets</b> dengan nama <code>GITHUB_TOKEN</code>.</li>
-            <li><b>Clone Repo di Colab:</b> Jalankan <code>git clone</code> lalu masuk ke folder repo dengan <code>%cd nama_repo</code>.</li>
+            <li><b>Clone Repo di Colab:</b> Jalankan <code>git clone</code> (tanpa token di URL) lalu masuk ke folder repo dengan <code>%cd nama_repo</code>.</li>
             <li><b>Download Data &amp; Jalankan EDA/Modeling:</b> Ikuti cuplikan kode di Tab 1–3 untuk menyimpan dataset ke <code>data/superstore.csv</code> dan model ke <code>models/profit_model.joblib</code>.</li>
-            <li><b>Tulis <code>app.py</code> &amp; <code>requirements.txt</code>:</b> Gunakan magic command <code>%%writefile app.py</code> dan <code>%%writefile requirements.txt</code> di cell Colab.</li>
-            <li><b>Push ke GitHub &amp; Deploy:</b> Jalankan <code>git add .</code>, <code>git commit</code>, dan <code>git push</code>, lalu hubungkan repo ke <a href="https://share.streamlit.io" target="_blank">share.streamlit.io</a>.</li>
+            <li><b>Tulis <code>app.py</code>, <code>requirements.txt</code> &amp; <code>.streamlit/config.toml</code>:</b> Gunakan magic command <code>%%writefile</code> di cell Colab.</li>
+            <li><b>Push Aman ke GitHub &amp; Deploy:</b> Kirim token sementara lewat HTTP header saat <code>git push</code>, lalu hubungkan repo ke <a href="https://share.streamlit.io" target="_blank">share.streamlit.io</a>.</li>
         </ol>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    with st.expander("Lihat Kode: Push dari Google Colab ke GitHub", icon=":material/terminal:"):
+    with st.expander("Lihat Kode: Push Aman dari Google Colab ke GitHub", icon=":material/terminal:"):
         st.code(
-            '''from google.colab import userdata
+            '''import base64, subprocess
+from google.colab import userdata
 
-TOKEN = userdata.get("GITHUB_TOKEN")
 USERNAME = "username_github_kamu"
 REPO = "nama_repo_kamu"
+CLEAN_URL = f"https://github.com/{USERNAME}/{REPO}.git"
 
-# Clone repo (sekali di awal)
-!git clone https://{TOKEN}@github.com/{USERNAME}/{REPO}.git
-%cd {REPO}
+# Pastikan remote origin bersih (tanpa token di .git/config)
+subprocess.run(["git", "remote", "set-url", "origin", CLEAN_URL], check=True)
+subprocess.run(["git", "config", "--global", "user.name", USERNAME], check=True)
+subprocess.run(["git", "config", "--global", "user.email", f"{USERNAME}@users.noreply.github.com"], check=True)
 
-# Setelah membuat data/, models/, app.py, dan requirements.txt:
-!git config --global user.name "{USERNAME}"
-!git config --global user.email "{USERNAME}@users.noreply.github.com"
-!git add .
-!git commit -m "Deploy Superstore Analytics & Profit Predictor"
-!git branch -M main
-!git push -u origin main''',
+subprocess.run(["git", "add", "."], check=True)
+if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode != 0:
+    subprocess.run(["git", "commit", "-m", "Deploy Superstore Analytics & Profit Predictor"], check=True)
+subprocess.run(["git", "branch", "-M", "main"], check=True)
+
+# Kirim token sementara lewat HTTP header (tidak tersimpan di disk/log)
+token = userdata.get("GITHUB_TOKEN")
+auth_b64 = base64.b64encode(f"x-access-token:{token}".encode()).decode()
+subprocess.run(
+    ["git", "-c", f"http.extraheader=AUTHORIZATION: basic {auth_b64}", "push", "-u", "origin", "main"],
+    check=True,
+)
+del token, auth_b64''',
             language="python",
         )
 
-    st.link_button("Buka Source Code Lengkap di GitHub", REPO_URL, icon=":material/code:")
+    btn_c1, btn_c2 = st.columns(2)
+    btn_c1.link_button("Buka Source Code Lengkap di GitHub", REPO_URL, icon=":material/code:", use_container_width=True)
+    btn_c2.link_button(
+        "Unduh Panduan Replikasi Lengkap (PDF)",
+        f"{REPO_URL}/blob/main/Panduan_Replikasi_Project.pdf",
+        icon=":material/picture_as_pdf:",
+        use_container_width=True,
+    )
