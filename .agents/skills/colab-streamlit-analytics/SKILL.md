@@ -16,10 +16,9 @@ a consistent, beginner-replicable, publication-grade Streamlit application.
 
 ## 1. Repository & GitHub Setup (Colab)
 - Store GitHub PAT in Colab Secrets as `GITHUB_TOKEN`.
-- Clone repo and enter it with `%cd <repo>` (never `!cd`).
+- Clone public repos without embedding the token in the URL (`https://github.com/<user>/<repo>.git`) and enter with `%cd <repo>` (never `!cd`).
 - Always include `.gitignore` (`__pycache__/`, `*.pyc`, `.ipynb_checkpoints/`).
-- Before pushing, refresh the remote URL from `userdata.get('GITHUB_TOKEN')` and
-  use `git diff --cached --quiet || git commit -m "..."`.
+- **Never store the token in `.git/config` or remote URLs.** Keep `origin` clean (`https://github.com/<user>/<repo>.git`) and authenticate `git push` transiently using `git -c http.extraheader="AUTHORIZATION: basic <base64(x-access-token:TOKEN)>" push -u origin main` via Python `subprocess` so the token cannot leak into `.git/config` or error logs.
 - If `git push` returns `403 Permission denied`, check that Fine-grained PAT has
   **Repository access** set to the target repo (not read-only public repos) and
   **Contents: Read and write** (or use a Classic PAT with `repo` scope).
