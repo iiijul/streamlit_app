@@ -49,9 +49,13 @@ Structure `app.py` into 4 progressive, beginner-friendly tabs:
    charts, and collapsible visualization code.
 3. **Modeling & Simulator:** Modeling strategy, evaluation metrics, Feature
    Importance chart, collapsible training code, interactive prediction simulator,
+   an aligned KPI-style status card (matching `st.metric` height, padding,
+   border-radius, muted top label, bold status + inline SVG icon, and short hint),
    and sensitivity curve with break-even reference line.
 4. **Data & Cara Replikasi:** Filtered data preview, CSV download button,
-   step-by-step beginner replication guide, and GitHub repository link.
+   a responsive **Tech Stack & Architecture** card grid, step-by-step beginner
+   replication guide (with secure `http.extraheader` push snippet), and
+   side-by-side link buttons to the GitHub repo and Replication PDF.
 
 ## 5. Design System & Light-Mode Contrast Rules
 - **Base Config (Mandatory):** Always create `.streamlit/config.toml` with
@@ -70,8 +74,12 @@ Structure `app.py` into 4 progressive, beginner-friendly tabs:
   with bold title + muted insight subtitle, direct formatted value labels,
   semantic colors (profit vs loss), shaded risk zones / annotations where
   helpful, and informative custom `hovertemplate`.
+- **HTML Safety:** When rendering custom HTML tables/cards with untrusted or
+  user-supplied text, escape values with `html.escape()`.
 
 ## 6. Optional Documentation PDF
 - When requested, generate a beginner-friendly step-by-step replication PDF
   (without AI) using `reportlab`, saved at the repo root and pushed to GitHub,
-  with credit: `Julianda Rosyadi - Antigravity CLI on Colab`.
+  with credit: `Julianda Rosyadi - Antigravity CLI on Colab`. Ensure all git
+  clone/push snippets in the PDF use the same secure `http.extraheader` pattern
+  (no token in URLs or `.git/config`).
