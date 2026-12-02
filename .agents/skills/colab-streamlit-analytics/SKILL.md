@@ -55,7 +55,8 @@ Structure `app.py` into 4 progressive, beginner-friendly tabs:
 4. **Data & Cara Replikasi:** Filtered data preview, CSV download button,
    a responsive **Tech Stack & Architecture** card grid, step-by-step beginner
    replication guide (with secure `http.extraheader` push snippet), and
-   side-by-side link buttons to the GitHub repo and Replication PDF.
+   side-by-side link buttons to **Open in Colab** (if `.ipynb` is in the repo),
+   the Replication PDF, and the GitHub repo.
 
 ## 5. Design System & Light-Mode Contrast Rules
 - **Base Config (Mandatory):** Always create `.streamlit/config.toml` with
@@ -80,6 +81,13 @@ Structure `app.py` into 4 progressive, beginner-friendly tabs:
 ## 6. Optional Documentation PDF
 - When requested, generate a beginner-friendly step-by-step replication PDF
   (without AI) using `reportlab`, saved at the repo root and pushed to GitHub,
-  with credit: `Julianda Rosyadi - Antigravity CLI on Colab`. Ensure all git
-  clone/push snippets in the PDF use the same secure `http.extraheader` pattern
-  (no token in URLs or `.git/config`).
+  as a **single complete guide** (do not split into separate beginner/advanced
+  PDFs) starting with **Stage 0** (plain-language overview, step-by-step account
+  creation for Google Colab, GitHub, and Streamlit, plus a mini glossary).
+- Include the **Open in Colab** quick-start option when the `.ipynb` file is
+  present in the repo (after scanning it for leaked secrets).
+- Place the credit `Julianda Rosyadi - Antigravity CLI on Colab` **once only**
+  in the Page 1 intro/credit block — do not repeat it in page footers or the
+  closing box.
+- Ensure all git clone/push snippets in the PDF use the same secure
+  `http.extraheader` pattern (no token in URLs or `.git/config`).
