@@ -2,7 +2,6 @@ import os
 import joblib
 import numpy as np
 import pandas as pd
-import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 from sklearn.compose import ColumnTransformer
@@ -12,7 +11,7 @@ from sklearn.preprocessing import OneHotEncoder
 
 st.set_page_config(
     page_title="Superstore Sales Analytics & Profit Predictor",
-    page_icon="📊",
+    page_icon=":material/monitoring:",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -30,15 +29,18 @@ def get_theme(dark_mode: bool) -> dict:
             "surface": "#111827",
             "surface_alt": "#1E293B",
             "sidebar_bg": "#0F172A",
-            "border": "#1E293B",
+            "border": "#263244",
             "text": "#F8FAFC",
             "muted": "#94A3B8",
             "accent": "#38BDF8",
+            "accent_bg": "#0C4A6E",
             "accent_soft": "rgba(56, 189, 248, 0.16)",
             "profit": "#34D399",
-            "profit_soft": "rgba(52, 211, 153, 0.15)",
+            "profit_bg": "rgba(52, 211, 153, 0.16)",
             "loss": "#F87171",
-            "loss_soft": "rgba(248, 113, 113, 0.14)",
+            "loss_bg": "rgba(248, 113, 113, 0.16)",
+            "code_bg": "#0F172A",
+            "code_text": "#E2E8F0",
             "grid": "rgba(148, 163, 184, 0.14)",
             "zero_line": "rgba(148, 163, 184, 0.45)",
             "hover_bg": "#1E293B",
@@ -49,15 +51,18 @@ def get_theme(dark_mode: bool) -> dict:
         "surface": "#FFFFFF",
         "surface_alt": "#F1F5F9",
         "sidebar_bg": "#FFFFFF",
-        "border": "#E2E8F0",
+        "border": "#CBD5E1",
         "text": "#0F172A",
         "muted": "#475569",
         "accent": "#2563EB",
+        "accent_bg": "#EFF6FF",
         "accent_soft": "rgba(37, 99, 235, 0.12)",
         "profit": "#059669",
-        "profit_soft": "rgba(5, 150, 105, 0.12)",
+        "profit_bg": "rgba(5, 150, 105, 0.12)",
         "loss": "#DC2626",
-        "loss_soft": "rgba(220, 38, 38, 0.10)",
+        "loss_bg": "rgba(220, 38, 38, 0.10)",
+        "code_bg": "#F1F5F9",
+        "code_text": "#0F172A",
         "grid": "rgba(15, 23, 42, 0.08)",
         "zero_line": "rgba(15, 23, 42, 0.35)",
         "hover_bg": "#FFFFFF",
@@ -71,40 +76,92 @@ def inject_css(t: dict):
         <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
-        html, body, [class*="css"], .stApp, [data-testid="stAppViewContainer"], [data-testid="stSidebar"] {{
+        :root {{
+            --primary-color: {t['accent']};
+            --background-color: {t['bg']};
+            --secondary-background-color: {t['surface']};
+            --text-color: {t['text']};
+        }}
+
+        html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stSidebar"],
+        button, input, select, textarea {{
             font-family: {FONT_STACK} !important;
         }}
-        code, pre, .stCode, [data-testid="stCode"] {{
+        code, pre, .stCode, [data-testid="stCode"], [data-testid="stCode"] * {{
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
         }}
 
-        /* App & Sidebar Surfaces */
-        .stApp, [data-testid="stAppViewContainer"] {{
+        /* App, Header & Sidebar Surfaces */
+        .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {{
             background-color: {t['bg']} !important;
             color: {t['text']} !important;
         }}
         [data-testid="stHeader"] {{
             background-color: {t['bg']} !important;
+            color: {t['text']} !important;
         }}
-        [data-testid="stSidebar"] {{
+        [data-testid="stHeader"] svg, [data-testid="stSidebar"] svg, [data-testid="stExpander"] svg {{
+            fill: {t['text']} !important;
+            color: {t['text']} !important;
+        }}
+        [data-testid="stSidebar"], [data-testid="stSidebar"] > div {{
             background-color: {t['sidebar_bg']} !important;
             border-right: 1px solid {t['border']} !important;
         }}
-        [data-testid="stSidebar"] * {{
-            color: {t['text']} !important;
-        }}
 
-        /* Typography */
+        /* Universal High-Contrast Typography */
         h1, h2, h3, h4, h5, h6 {{
             font-family: {FONT_STACK} !important;
             color: {t['text']} !important;
             letter-spacing: -0.02em;
         }}
-        p, li, label, .stMarkdown, [data-testid="stWidgetLabel"] p {{
+        p, li, label, strong, b, em, i,
+        [data-testid="stMarkdownContainer"],
+        [data-testid="stMarkdownContainer"] p,
+        [data-testid="stMarkdownContainer"] li,
+        [data-testid="stWidgetLabel"] p,
+        [data-testid="stSidebar"] p,
+        [data-testid="stSidebar"] label,
+        [data-testid="stSidebar"] span {{
             color: {t['text']} !important;
         }}
         [data-testid="stCaptionContainer"] p, .stCaption {{
             color: {t['muted']} !important;
+        }}
+        a {{
+            color: {t['accent']} !important;
+        }}
+
+        /* Hero Header with Modern SVG Icon */
+        .hero-wrap {{
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 6px;
+        }}
+        .hero-icon {{
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, {t['accent']}, {t['profit']});
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 6px 16px {t['accent_soft']};
+        }}
+        .hero-title {{
+            font-size: 2rem;
+            font-weight: 800;
+            line-height: 1.15;
+            color: {t['text']} !important;
+            margin: 0;
+            letter-spacing: -0.03em;
+        }}
+        .hero-sub {{
+            font-size: 0.92rem;
+            color: {t['muted']} !important;
+            margin: 4px 0 0 0;
         }}
 
         /* KPI Metric Cards */
@@ -120,12 +177,12 @@ def inject_css(t: dict):
             border-color: {t['accent']} !important;
             transform: translateY(-1px);
         }}
-        [data-testid="stMetricLabel"] p {{
+        [data-testid="stMetricLabel"] p, [data-testid="stMetricLabel"] div {{
             color: {t['muted']} !important;
             font-weight: 600 !important;
             font-size: 0.85rem !important;
         }}
-        [data-testid="stMetricValue"] {{
+        [data-testid="stMetricValue"], [data-testid="stMetricValue"] > div {{
             color: {t['text']} !important;
             font-weight: 700 !important;
             font-size: 1.75rem !important;
@@ -136,41 +193,85 @@ def inject_css(t: dict):
             gap: 8px;
             border-bottom: 1px solid {t['border']};
             padding-bottom: 4px;
+            background-color: transparent !important;
         }}
         .stTabs [data-baseweb="tab"] {{
             background-color: transparent !important;
-            color: {t['muted']} !important;
             border-radius: 10px 10px 0 0 !important;
             padding: 10px 16px !important;
+        }}
+        .stTabs [data-baseweb="tab"] p, .stTabs [data-baseweb="tab"] span {{
+            color: {t['muted']} !important;
             font-weight: 600 !important;
         }}
         .stTabs [aria-selected="true"] {{
-            color: {t['accent']} !important;
             border-bottom: 2.5px solid {t['accent']} !important;
         }}
+        .stTabs [aria-selected="true"] p, .stTabs [aria-selected="true"] span {{
+            color: {t['accent']} !important;
+        }}
 
-        /* Expanders & Containers */
+        /* Expanders & Code Blocks */
         [data-testid="stExpander"] {{
             background-color: {t['surface']} !important;
             border: 1px solid {t['border']} !important;
             border-radius: 12px !important;
         }}
-        [data-testid="stExpander"] summary p {{
+        [data-testid="stExpander"] summary, [data-testid="stExpander"] summary p {{
             color: {t['text']} !important;
             font-weight: 600 !important;
         }}
+        [data-testid="stCode"], [data-testid="stCode"] pre {{
+            background-color: {t['code_bg']} !important;
+            color: {t['code_text']} !important;
+            border: 1px solid {t['border']} !important;
+            border-radius: 10px !important;
+        }}
+        [data-testid="stCode"] code, [data-testid="stCode"] span {{
+            color: {t['code_text']} !important;
+        }}
+        p code, li code {{
+            background-color: {t['surface_alt']} !important;
+            color: {t['accent']} !important;
+            padding: 2px 6px !important;
+            border-radius: 6px !important;
+            font-size: 0.88em !important;
+        }}
 
-        /* Inputs & Selects */
-        [data-baseweb="select"] > div, [data-baseweb="input"] > div, .stNumberInput input {{
+        /* Inputs, Selects, Dropdowns, Sliders */
+        [data-baseweb="select"] > div, [data-baseweb="input"] > div,
+        .stNumberInput input, .stNumberInput button {{
             background-color: {t['surface']} !important;
             color: {t['text']} !important;
             border-color: {t['border']} !important;
             border-radius: 10px !important;
         }}
-        [data-baseweb="tag"] {{
-            background-color: {t['accent_soft']} !important;
+        [data-baseweb="select"] span, [data-baseweb="select"] div, [data-baseweb="select"] input {{
             color: {t['text']} !important;
         }}
+        [data-baseweb="popover"], [data-baseweb="menu"], ul[role="listbox"] {{
+            background-color: {t['surface']} !important;
+            border: 1px solid {t['border']} !important;
+        }}
+        li[role="option"], li[role="option"] * {{
+            color: {t['text']} !important;
+            background-color: {t['surface']} !important;
+        }}
+        li[role="option"]:hover, li[role="option"][aria-selected="true"] {{
+            background-color: {t['surface_alt']} !important;
+        }}
+        [data-baseweb="tag"] {{
+            background-color: {t['accent_bg']} !important;
+            border: 1px solid {t['accent']} !important;
+        }}
+        [data-baseweb="tag"] span {{
+            color: {t['text']} !important;
+        }}
+        [data-testid="stSlider"] div, [data-testid="stSlider"] p {{
+            color: {t['text']} !important;
+        }}
+
+        /* Buttons & Alerts */
         .stButton > button, .stDownloadButton > button, .stLinkButton > a {{
             background-color: {t['surface']} !important;
             color: {t['text']} !important;
@@ -178,12 +279,23 @@ def inject_css(t: dict):
             border-radius: 10px !important;
             font-weight: 600 !important;
         }}
+        .stButton > button p, .stDownloadButton > button p, .stLinkButton > a p {{
+            color: {t['text']} !important;
+        }}
         .stButton > button:hover, .stDownloadButton > button:hover, .stLinkButton > a:hover {{
             border-color: {t['accent']} !important;
-            color: {t['accent']} !important;
+            background-color: {t['accent_bg']} !important;
+        }}
+        [data-testid="stAlert"] {{
+            background-color: {t['surface']} !important;
+            border: 1px solid {t['border']} !important;
+            border-radius: 12px !important;
+        }}
+        [data-testid="stAlert"] * {{
+            color: {t['text']} !important;
         }}
 
-        /* Insight Card */
+        /* Custom Cards & Clean HTML Tables */
         .insight-card {{
             background-color: {t['surface']};
             border: 1px solid {t['border']};
@@ -191,14 +303,61 @@ def inject_css(t: dict):
             border-radius: 12px;
             padding: 18px 22px;
             margin-bottom: 16px;
+            color: {t['text']};
         }}
-        .insight-card ul {{
+        .insight-card ul, .insight-card ol {{
             margin: 0;
             padding-left: 18px;
         }}
         .insight-card li {{
             margin-bottom: 8px;
-            line-height: 1.6;
+            line-height: 1.65;
+            color: {t['text']} !important;
+        }}
+        .status-pill-profit {{
+            background-color: {t['profit_bg']};
+            border: 1px solid {t['profit']};
+            color: {t['profit']};
+            border-radius: 12px;
+            padding: 18px 20px;
+            font-weight: 700;
+            font-size: 1.05rem;
+            text-align: center;
+        }}
+        .status-pill-loss {{
+            background-color: {t['loss_bg']};
+            border: 1px solid {t['loss']};
+            color: {t['loss']};
+            border-radius: 12px;
+            padding: 18px 20px;
+            font-weight: 700;
+            font-size: 1.05rem;
+            text-align: center;
+        }}
+        .clean-table {{
+            width: 100%;
+            border-collapse: collapse;
+            background-color: {t['surface']};
+            border: 1px solid {t['border']};
+            border-radius: 12px;
+            overflow: hidden;
+            font-size: 0.9rem;
+        }}
+        .clean-table th {{
+            background-color: {t['surface_alt']};
+            color: {t['muted']};
+            font-weight: 700;
+            text-align: left;
+            padding: 10px 14px;
+            border-bottom: 1px solid {t['border']};
+        }}
+        .clean-table td {{
+            color: {t['text']};
+            padding: 10px 14px;
+            border-bottom: 1px solid {t['border']};
+        }}
+        .clean-table tr:last-child td {{
+            border-bottom: none;
         }}
         </style>
         """,
@@ -218,11 +377,24 @@ def style_fig(fig: go.Figure, t: dict, title: str, subtitle: str = "", height: i
         plot_bgcolor=t["surface"],
         height=height,
         margin=dict(l=24, r=24, t=72, b=36),
-        hoverlabel=dict(bgcolor=t["hover_bg"], font_size=12, font_family=FONT_STACK, font_color=t["text"], bordercolor=t["border"]),
-        legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="right", x=1.0, title=None, font=dict(size=12, color=t["text"])),
+        hoverlabel=dict(
+            bgcolor=t["hover_bg"],
+            font_size=12,
+            font_family=FONT_STACK,
+            font_color=t["text"],
+            bordercolor=t["border"],
+        ),
+        legend=dict(
+            orientation="h", yanchor="bottom", y=1.01, xanchor="right", x=1.0,
+            title=None, font=dict(size=12, color=t["text"]),
+        ),
     )
     fig.update_xaxes(showgrid=False, linecolor=t["border"], tickfont=dict(color=t["muted"]), title_font=dict(color=t["muted"]))
-    fig.update_yaxes(showgrid=True, gridcolor=t["grid"], gridwidth=1, zeroline=True, zerolinecolor=t["zero_line"], tickfont=dict(color=t["muted"]), title_font=dict(color=t["muted"]))
+    fig.update_yaxes(
+        showgrid=True, gridcolor=t["grid"], gridwidth=1,
+        zeroline=True, zerolinecolor=t["zero_line"],
+        tickfont=dict(color=t["muted"]), title_font=dict(color=t["muted"]),
+    )
     return fig
 
 
@@ -281,13 +453,13 @@ df = load_data()
 model = load_or_train_model(df)
 
 # --- SIDEBAR: THEME TOGGLE & FILTERS ---
-st.sidebar.markdown("### 🎨 Tampilan")
-dark_mode = st.sidebar.toggle("🌙 Dark Mode", value=False)
+st.sidebar.markdown("### :material/contrast: Tampilan")
+dark_mode = st.sidebar.toggle("Dark Mode", value=False)
 t = get_theme(dark_mode)
 inject_css(t)
 
 st.sidebar.divider()
-st.sidebar.markdown("### 🔎 Filter Dashboard")
+st.sidebar.markdown("### :material/tune: Filter Dashboard")
 st.sidebar.caption("Berlaku pada Tab 2 (Dashboard Analitik) dan Tab 4 (Data).")
 
 years = sorted(df["Year"].unique())
@@ -310,20 +482,34 @@ filtered_df = df[
 ]
 
 st.sidebar.divider()
-st.sidebar.link_button("📂 Repository GitHub", REPO_URL, use_container_width=True)
+st.sidebar.link_button("Repository GitHub", REPO_URL, icon=":material/code:", use_container_width=True)
 
-# --- HEADER ---
-st.title("📊 Superstore Sales Analytics & Profit Predictor")
-st.caption(
-    "End-to-end Data Analytics & Machine Learning dari Kaggle Superstore Sales — "
-    "dikerjakan di Google Colab, disimpan di GitHub, dan di-deploy otomatis ke Streamlit."
+# --- MODERN HERO HEADER (SVG ICON) ---
+st.markdown(
+    """
+    <div class="hero-wrap">
+        <div class="hero-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3v18h18"/>
+                <path d="M7 15l4-4 4 3 5-6"/>
+                <circle cx="20" cy="8" r="1.5" fill="#FFFFFF"/>
+            </svg>
+        </div>
+        <div>
+            <h1 class="hero-title">Superstore Sales Analytics &amp; Profit Predictor</h1>
+            <p class="hero-sub">End-to-end Data Analytics &amp; Machine Learning dari Kaggle Superstore Sales — Google Colab &rarr; GitHub &rarr; Streamlit</p>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
 )
+st.markdown("<br>", unsafe_allow_html=True)
 
 tab1, tab2, tab3, tab4 = st.tabs([
-    "🔍 1. Ringkasan & EDA",
-    "📈 2. Dashboard Analitik",
-    "🤖 3. Modeling & Simulator",
-    "📋 4. Data & Cara Replikasi",
+    ":material/travel_explore: 1. Ringkasan & EDA",
+    ":material/monitoring: 2. Dashboard Analitik",
+    ":material/neurology: 3. Modeling & Simulator",
+    ":material/dataset: 4. Data & Cara Replikasi",
 ])
 
 # ==================== TAB 1: RINGKASAN & EDA ====================
@@ -367,30 +553,36 @@ with tab1:
             Orders=("Order ID", "nunique"),
             Avg_Discount=("Discount", "mean"),
         )
-        cat_tbl["Margin (%)"] = (cat_tbl["Profit"] / cat_tbl["Sales"]) * 100
-        cat_tbl["Avg_Discount"] = cat_tbl["Avg_Discount"] * 100
-        st.dataframe(
-            cat_tbl.rename(columns={"Avg_Discount": "Rata-rata Diskon (%)"}).style.format({
-                "Sales": "${:,.0f}",
-                "Profit": "${:,.0f}",
-                "Rata-rata Diskon (%)": "{:.1f}%",
-                "Margin (%)": "{:.2f}%",
-            }),
-            use_container_width=True,
-            hide_index=True,
+        cat_tbl["Margin"] = (cat_tbl["Profit"] / cat_tbl["Sales"]) * 100
+        rows_html = "".join(
+            f"<tr><td><b>{r['Category']}</b></td><td>${r['Sales']:,.0f}</td><td>${r['Profit']:,.0f}</td>"
+            f"<td>{r['Orders']:,}</td><td>{r['Avg_Discount']*100:.1f}%</td><td><b>{r['Margin']:.2f}%</b></td></tr>"
+            for _, r in cat_tbl.iterrows()
+        )
+        st.markdown(
+            f"<table class='clean-table'><thead><tr><th>Category</th><th>Sales</th><th>Profit</th>"
+            f"<th>Orders</th><th>Avg Diskon</th><th>Margin</th></tr></thead><tbody>{rows_html}</tbody></table>",
+            unsafe_allow_html=True,
         )
 
     with col_b:
         st.markdown("**5 Sub-Category dengan Profit Terendah (Perlu Evaluasi)**")
         sub_low = df.groupby("Sub-Category", as_index=False)[["Sales", "Profit"]].sum().sort_values("Profit").head(5)
-        sub_low["Margin (%)"] = (sub_low["Profit"] / sub_low["Sales"]) * 100
-        st.dataframe(
-            sub_low.style.format({"Sales": "${:,.0f}", "Profit": "${:,.0f}", "Margin (%)": "{:.2f}%"}),
-            use_container_width=True,
-            hide_index=True,
+        sub_low["Margin"] = (sub_low["Profit"] / sub_low["Sales"]) * 100
+        rows_low = "".join(
+            f"<tr><td><b>{r['Sub-Category']}</b></td><td>${r['Sales']:,.0f}</td>"
+            f"<td style='color:{t['loss'] if r['Profit'] < 0 else t['profit']};font-weight:700;'>${r['Profit']:,.0f}</td>"
+            f"<td style='color:{t['loss'] if r['Margin'] < 0 else t['profit']};font-weight:700;'>{r['Margin']:.2f}%</td></tr>"
+            for _, r in sub_low.iterrows()
+        )
+        st.markdown(
+            f"<table class='clean-table'><thead><tr><th>Sub-Category</th><th>Sales</th><th>Profit</th>"
+            f"<th>Margin</th></tr></thead><tbody>{rows_low}</tbody></table>",
+            unsafe_allow_html=True,
         )
 
-    with st.expander("💻 Lihat Kode: Download Kaggle & EDA di Google Colab"):
+    st.markdown("<br>", unsafe_allow_html=True)
+    with st.expander("Lihat Kode: Download Kaggle & EDA di Google Colab", icon=":material/terminal:"):
         st.code(
             '''import os, shutil, kagglehub
 import pandas as pd
@@ -492,7 +684,10 @@ with tab2:
                 subtitle="Hijau = kontributor profit | Merah = produk merugi",
                 height=440,
             )
-            fig_sub.update_xaxes(showgrid=True, gridcolor=t["grid"], zeroline=True, zerolinecolor=t["zero_line"], zerolinewidth=1.5, tickprefix="$")
+            fig_sub.update_xaxes(
+                showgrid=True, gridcolor=t["grid"],
+                zeroline=True, zerolinecolor=t["zero_line"], zerolinewidth=1.5, tickprefix="$",
+            )
             fig_sub.update_yaxes(showgrid=False)
             fig_sub.update_layout(margin=dict(l=24, r=56, t=72, b=36))
             st.plotly_chart(fig_sub, use_container_width=True)
@@ -504,7 +699,6 @@ with tab2:
             disc_df = filtered_df.groupby("Discount", as_index=False).agg(
                 Avg_Profit=("Profit", "mean"), Orders=("Order ID", "count")
             )
-            disc_df["Disc_Label"] = (disc_df["Discount"] * 100).round(0).astype(int).astype(str) + "%"
             disc_df["Color"] = np.where(disc_df["Avg_Profit"] >= 0, t["profit"], t["loss"])
 
             fig_disc = go.Figure(go.Bar(
@@ -517,7 +711,7 @@ with tab2:
                 hovertemplate="<b>Diskon %{x:.0f}%</b><br>Rata-rata Profit: $%{y:,.2f}<br>Jumlah Item: %{customdata:,}<extra></extra>",
             ))
             fig_disc.add_vrect(
-                x0=27, x1=84, fillcolor=t["loss_soft"], line_width=0,
+                x0=27, x1=84, fillcolor=t["loss_bg"], line_width=0,
                 annotation_text="Zona Rugi (≥30%)", annotation_position="top right",
                 annotation_font=dict(size=11, color=t["loss"], family=FONT_STACK),
             )
@@ -560,7 +754,7 @@ with tab2:
             fig_reg.update_yaxes(tickprefix="$", separatethousands=True)
             st.plotly_chart(fig_reg, use_container_width=True)
 
-        with st.expander("💻 Lihat Kode: Visualisasi Interaktif Plotly"):
+        with st.expander("Lihat Kode: Visualisasi Interaktif Plotly", icon=":material/terminal:"):
             st.code(
                 '''import plotly.graph_objects as go
 
@@ -597,7 +791,6 @@ with tab3:
 
     st.markdown("<br>", unsafe_allow_html=True)
 
-    # Feature Importance Chart
     feature_names = model.named_steps["preprocessor"].get_feature_names_out()
     importances = model.named_steps["regressor"].feature_importances_
     fi_df = pd.DataFrame({"Feature": feature_names, "Importance": importances * 100})
@@ -623,7 +816,7 @@ with tab3:
     fig_fi.update_yaxes(showgrid=False)
     st.plotly_chart(fig_fi, use_container_width=True)
 
-    with st.expander("💻 Lihat Kode: Training & Menyimpan Model Random Forest"):
+    with st.expander("Lihat Kode: Training & Menyimpan Model Random Forest", icon=":material/terminal:"):
         st.code(
             '''import joblib
 from sklearn.model_selection import train_test_split
@@ -655,7 +848,7 @@ joblib.dump(model, "models/profit_model.joblib", compress=3)''',
 
     st.divider()
     st.subheader("2. Simulator Prediksi Profit & Sensitivitas Diskon")
-    st.write("Coba ubah kategori produk, nilai penjualan, dan slider diskon untuk melihat prediksi untung/rugi secara real-time:")
+    st.write("Ubah kategori produk, nilai penjualan, dan slider diskon untuk melihat prediksi untung/rugi secara real-time:")
 
     col_in1, col_in2 = st.columns(2)
     with col_in1:
@@ -690,9 +883,11 @@ joblib.dump(model, "models/profit_model.joblib", compress=3)''',
     m1.metric("Estimasi Profit", f"${pred_profit:,.2f}")
     m2.metric("Estimasi Profit Margin", f"{pred_margin * 100:.1f}%")
     if pred_profit >= 0:
-        m3.success("✅ Status: **UNTUNG**")
+        m3.markdown("<div class='status-pill-profit'>STATUS: UNTUNG</div>", unsafe_allow_html=True)
     else:
-        m3.error("⚠️ Status: **RUGI** (Pertimbangkan turunkan diskon)")
+        m3.markdown("<div class='status-pill-loss'>STATUS: RUGI — Turunkan Diskon</div>", unsafe_allow_html=True)
+
+    st.markdown("<br>", unsafe_allow_html=True)
 
     disc_grid = np.arange(0, 0.85, 0.05)
     sim_rows = pd.DataFrame([{
@@ -717,10 +912,18 @@ joblib.dump(model, "models/profit_model.joblib", compress=3)''',
     ))
     fig_sim.add_trace(go.Scatter(
         x=[in_discount_pct], y=[pred_profit], name="Pilihan Kamu",
-        mode="markers", marker=dict(size=14, symbol="diamond", color=t["profit"] if pred_profit >= 0 else t["loss"], line=dict(width=2, color=t["text"])),
+        mode="markers",
+        marker=dict(
+            size=14, symbol="diamond",
+            color=t["profit"] if pred_profit >= 0 else t["loss"],
+            line=dict(width=2, color=t["text"]),
+        ),
         hovertemplate="<b>Pilihan Kamu (%{x:.0f}%)</b><br>Estimasi Profit: $%{y:,.2f}<extra></extra>",
     ))
-    fig_sim.add_hline(y=0, line_dash="dash", line_color=t["loss"], line_width=1.5, annotation_text="Titik Impas ($0)", annotation_font=dict(color=t["loss"], family=FONT_STACK))
+    fig_sim.add_hline(
+        y=0, line_dash="dash", line_color=t["loss"], line_width=1.5,
+        annotation_text="Titik Impas ($0)", annotation_font=dict(color=t["loss"], family=FONT_STACK),
+    )
     fig_sim.add_vline(x=in_discount_pct, line_dash="dot", line_color=t["muted"], line_width=1.2)
     style_fig(
         fig_sim, t,
@@ -734,36 +937,37 @@ joblib.dump(model, "models/profit_model.joblib", compress=3)''',
 
 # ==================== TAB 4: DATA & CARA REPLIKASI ====================
 with tab4:
-    st.subheader("📋 Data Transaksi Terfilter")
+    st.subheader("Data Transaksi Terfilter")
     st.write(f"Menampilkan **{len(filtered_df):,}** baris transaksi (maks. 500 baris pada pratinjau tabel).")
     st.dataframe(filtered_df.head(500), use_container_width=True)
 
     csv_bytes = filtered_df.to_csv(index=False).encode("utf-8")
     st.download_button(
-        label="⬇️ Download Data Terfilter (CSV)",
+        label="Download Data Terfilter (CSV)",
         data=csv_bytes,
         file_name="superstore_filtered.csv",
         mime="text/csv",
+        icon=":material/download:",
     )
 
     st.divider()
-    st.subheader("🚀 Cara Menduplikasi Project Ini di Google Colab (Ramah Pemula)")
+    st.subheader("Cara Menduplikasi Project Ini di Google Colab (Ramah Pemula)")
     st.markdown(
         """
         <div class="insight-card">
         <ol style="margin:0; padding-left:18px; line-height:1.75;">
-            <li><b>Siapkan Repo & Token GitHub:</b> Buat repository kosong di GitHub dan buat <i>Personal Access Token</i> (izin <code>Contents: Read and write</code> atau scope <code>repo</code>), lalu simpan di <b>Colab Secrets</b> dengan nama <code>GITHUB_TOKEN</code>.</li>
+            <li><b>Siapkan Repo &amp; Token GitHub:</b> Buat repository kosong di GitHub dan buat <i>Personal Access Token</i> (izin <code>Contents: Read and write</code> atau scope <code>repo</code>), lalu simpan di <b>Colab Secrets</b> dengan nama <code>GITHUB_TOKEN</code>.</li>
             <li><b>Clone Repo di Colab:</b> Jalankan <code>git clone</code> lalu masuk ke folder repo dengan <code>%cd nama_repo</code>.</li>
-            <li><b>Download Data & Jalankan EDA/Modeling:</b> Ikuti cuplikan kode di Tab 1–3 untuk menyimpan dataset ke <code>data/superstore.csv</code> dan model ke <code>models/profit_model.joblib</code>.</li>
-            <li><b>Tulis <code>app.py</code> & <code>requirements.txt</code>:</b> Gunakan magic command <code>%%writefile app.py</code> dan <code>%%writefile requirements.txt</code> di cell Colab.</li>
-            <li><b>Push ke GitHub & Deploy:</b> Jalankan <code>git add .</code>, <code>git commit</code>, dan <code>git push</code>, lalu hubungkan repo ke <a href="https://share.streamlit.io" target="_blank">share.streamlit.io</a>.</li>
+            <li><b>Download Data &amp; Jalankan EDA/Modeling:</b> Ikuti cuplikan kode di Tab 1–3 untuk menyimpan dataset ke <code>data/superstore.csv</code> dan model ke <code>models/profit_model.joblib</code>.</li>
+            <li><b>Tulis <code>app.py</code> &amp; <code>requirements.txt</code>:</b> Gunakan magic command <code>%%writefile app.py</code> dan <code>%%writefile requirements.txt</code> di cell Colab.</li>
+            <li><b>Push ke GitHub &amp; Deploy:</b> Jalankan <code>git add .</code>, <code>git commit</code>, dan <code>git push</code>, lalu hubungkan repo ke <a href="https://share.streamlit.io" target="_blank">share.streamlit.io</a>.</li>
         </ol>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    with st.expander("💻 Lihat Kode: Push dari Google Colab ke GitHub"):
+    with st.expander("Lihat Kode: Push dari Google Colab ke GitHub", icon=":material/terminal:"):
         st.code(
             '''from google.colab import userdata
 
@@ -785,4 +989,4 @@ REPO = "nama_repo_kamu"
             language="python",
         )
 
-    st.link_button("📂 Buka Source Code Lengkap di GitHub", REPO_URL)
+    st.link_button("Buka Source Code Lengkap di GitHub", REPO_URL, icon=":material/code:")
